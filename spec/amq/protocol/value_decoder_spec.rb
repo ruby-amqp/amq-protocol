@@ -219,10 +219,9 @@ module AMQ
         end
 
         it "decodes TYPE_BOOLEAN" do
-          # Two booleans make content length 4, enough for the loop to enter once
           data = array_binary("t\x01t\x00")
           result, _ = described_class.decode_array(data, 1)
-          expect(result).to include(true)
+          expect(result).to eq([true, false])
         end
 
         it "decodes TYPE_BYTE" do

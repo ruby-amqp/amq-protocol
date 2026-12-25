@@ -1,6 +1,9 @@
 ## Changes between 2.10.0 and 2.11.0 (unreleased)
 
-No changes yet.
+### Short Values at the End of Tables and Arrays Are Decoded
+
+Previously `true`, `false`, `nil` and other values shorter than 4 bytes were dropped
+at the end of an array, and `nil` at the end of a table.
 
 
 ## Changes between 2.9.0 and 2.10.0 (Nov 2, 2026)
