@@ -34,7 +34,7 @@ module AMQ
         ary    = []
         offset = initial_offset + 4
 
-        while offset <= (initial_offset + array_length)
+        while offset < initial_offset + 4 + array_length
           type, offset = decode_value_type(data, offset)
 
           i = case type

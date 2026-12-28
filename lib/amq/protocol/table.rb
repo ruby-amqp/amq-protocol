@@ -60,7 +60,7 @@ module AMQ
         return table if table_length.zero?
 
         offset       = 4
-        while offset <= table_length
+        while offset < table_length + 4
           key, offset  = decode_table_key(data, offset)
           type, offset = TableValueDecoder.decode_value_type(data, offset)
 

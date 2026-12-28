@@ -178,6 +178,11 @@ module AMQ
           expect(Table.decode(Table.encode(input))).to eq(input)
         end
 
+        it "is capable of decoding short values at the end of a table or an array" do
+          input = { "a" => nil, "b" => [1, true], "c" => [nil], "d" => [false], "e" => nil }
+          expect(Table.decode(Table.encode(input))).to eq(input)
+        end
+
         it 'is capable of decoding 8bit signed integers' do
           output = TableValueDecoder.decode_byte("\xC0",0).first
           expect(output).to eq(192)
