@@ -164,6 +164,8 @@ module AMQ
 
       def self.encode_body(body, channel, frame_size)
         return [] if body.empty?
+        # 0 means there is no frame size limit
+        return [BodyFrame.new(body, channel)] if frame_size.zero?
 
         # 8 = 1 + 2 + 4 + 1
         # 1 byte of frame type
