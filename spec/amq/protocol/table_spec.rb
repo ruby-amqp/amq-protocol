@@ -199,6 +199,12 @@ module AMQ
           expect(Table.decode(binary.force_encoding("BINARY"))).to eq("key" => 42)
         end
 
+        it "decodes arrays with symbols, 32-bit floats and decimals" do
+          input = { "array" => [:quorum, Float32Bit.new(1.5), BigDecimal("2"), { "nested" => :value }, 1], "after" => 2 }
+
+          expect(Table.decode(Table.encode(input))).to eq("array" => ["quorum", 1.5, BigDecimal("2"), { "nested" => "value" }, 1], "after" => 2)
+        end
+
         it "decodes TYPE_BYTE from raw binary" do
           # "\x01k" = 1-byte key length + "k", then 'b' type + 1-byte value
           binary = [4].pack("N") + "\x01kb\xFF"

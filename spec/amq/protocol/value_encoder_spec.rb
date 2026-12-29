@@ -43,6 +43,12 @@ module AMQ
         expect(described_class.encode(false).bytesize).to eq(2)
       end
 
+      it "calculates size of symbol, 32-bit float and decimal field values" do
+        [:amqp, :"à bientôt", AMQ::Protocol::Float32Bit.new(1.5), BigDecimal("2")].each do |value|
+          expect(described_class.field_value_size(value)).to eq(described_class.encode(value).bytesize)
+        end
+      end
+
       it "calculates size of void field values" do
         expect(described_class.field_value_size(nil)).to eq(1)
         expect(described_class.encode(nil).bytesize).to eq(1)

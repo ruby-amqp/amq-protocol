@@ -89,6 +89,8 @@ module AMQ
         case value
         when String then
           acc += (value.bytesize + 4)
+        when Symbol then
+          acc += (value.to_s.bytesize + 4)
         when Integer then
           acc += 8
         when Float then
@@ -103,6 +105,10 @@ module AMQ
           acc += (4 + Table.hash_size(value))
         when Array then
           acc += (4 + self.array_size(value))
+        when AMQ::Protocol::Float32Bit then
+          acc += 4
+        else
+          acc += 5 if defined?(BigDecimal) && value.is_a?(BigDecimal)
         end
 
         acc
