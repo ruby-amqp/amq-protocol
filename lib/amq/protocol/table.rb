@@ -35,7 +35,7 @@ module AMQ
         table ||= {}
 
         table.each do |key, value|
-          key = key.to_s # it can be a symbol as well
+          key = key.to_s.b # it can be a symbol as well
           buffer << key.bytesize.chr << key
 
           case value

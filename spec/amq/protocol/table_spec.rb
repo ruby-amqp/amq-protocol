@@ -188,6 +188,12 @@ module AMQ
           expect(output).to eq(192)
         end
 
+        it "encodes non-ASCII keys after binary values and long non-ASCII keys" do
+          input = { "a" => -1, "é" => 1, "ü" * 64 => { "ö" => -1, "ä" => 2 } }
+
+          expect(Table.decode(Table.encode(input))).to eq("a" => -1, "é".b => 1, ("ü" * 64).b => { "ö".b => -1, "ä".b => 2 })
+        end
+
         it 'is capable of decoding 16bit signed integers' do
           output = TableValueDecoder.decode_short("\x06\x8D", 0).first
           expect(output).to eq(1677)

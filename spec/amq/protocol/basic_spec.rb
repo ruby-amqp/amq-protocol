@@ -46,6 +46,16 @@ module AMQ
         end
       end
 
+      describe '.encode_properties' do
+        it 'encodes long non-ASCII strings next to binary headers' do
+          utf8 = "\u00e9"
+          properties = { :headers => { "a" => -1 }, :correlation_id => utf8, :message_id => utf8 * 64 }
+          encoded = Basic.encode_properties(0, properties)
+
+          expect(Basic.decode_properties(encoded.byteslice(12..-1))).to eq({ :headers => { "a" => -1 }, :correlation_id => utf8.b, :message_id => (utf8 * 64).b })
+        end
+      end
+
       %w(content_type content_encoding correlation_id reply_to expiration message_id type user_id app_id cluster_id).each do |method|
         describe ".encode_#{method}" do
           it 'encodes the parameter as a Pascal string' do

@@ -256,11 +256,11 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << AMQ::Protocol::Table.encode(client_properties)
           buffer << mechanism.to_s.bytesize.chr
-          buffer << mechanism.to_s
+          buffer << mechanism.to_s.b
           buffer << [response.to_s.bytesize].pack(PACK_UINT32)
-          buffer << response.to_s
+          buffer << response.to_s.b
           buffer << locale.to_s.bytesize.chr
-          buffer << locale.to_s
+          buffer << locale.to_s.b
           MethodFrame.new(buffer, channel)
         end
 
@@ -311,7 +311,7 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << [response.to_s.bytesize].pack(PACK_UINT32)
-          buffer << response.to_s
+          buffer << response.to_s.b
           MethodFrame.new(buffer, channel)
         end
 
@@ -392,9 +392,9 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << virtual_host.to_s.bytesize.chr
-          buffer << virtual_host.to_s
+          buffer << virtual_host.to_s.b
           buffer << capabilities.to_s.bytesize.chr
-          buffer << capabilities.to_s
+          buffer << capabilities.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if insist
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -472,7 +472,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [reply_code].pack(PACK_UINT16)
           buffer << reply_text.to_s.bytesize.chr
-          buffer << reply_text.to_s
+          buffer << reply_text.to_s.b
           buffer << [class_id].pack(PACK_UINT16)
           buffer << [method_id].pack(PACK_UINT16)
           MethodFrame.new(buffer, channel)
@@ -540,7 +540,7 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << reason.to_s.bytesize.chr
-          buffer << reason.to_s
+          buffer << reason.to_s.b
           MethodFrame.new(buffer, channel)
         end
 
@@ -611,9 +611,9 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << [new_secret.to_s.bytesize].pack(PACK_UINT32)
-          buffer << new_secret.to_s
+          buffer << new_secret.to_s.b
           buffer << reason.to_s.bytesize.chr
-          buffer << reason.to_s
+          buffer << reason.to_s.b
           MethodFrame.new(buffer, channel)
         end
 
@@ -672,7 +672,7 @@ module AMQ
         def self.encode(channel, out_of_band)
           buffer = @packed_indexes.dup
           buffer << out_of_band.to_s.bytesize.chr
-          buffer << out_of_band.to_s
+          buffer << out_of_band.to_s.b
           MethodFrame.new(buffer, channel)
         end
 
@@ -818,7 +818,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [reply_code].pack(PACK_UINT16)
           buffer << reply_text.to_s.bytesize.chr
-          buffer << reply_text.to_s
+          buffer << reply_text.to_s.b
           buffer << [class_id].pack(PACK_UINT16)
           buffer << [method_id].pack(PACK_UINT16)
           MethodFrame.new(buffer, channel)
@@ -880,9 +880,9 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          buffer << exchange.to_s.b
           buffer << type.to_s.bytesize.chr
-          buffer << type.to_s
+          buffer << type.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if passive
           bit_buffer = bit_buffer | (1 << 1) if durable
@@ -936,7 +936,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          buffer << exchange.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if if_unused
           bit_buffer = bit_buffer | (1 << 1) if nowait
@@ -986,11 +986,11 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << destination.to_s.bytesize.chr
-          buffer << destination.to_s
+          buffer << destination.to_s.b
           buffer << source.to_s.bytesize.chr
-          buffer << source.to_s
+          buffer << source.to_s.b
           buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          buffer << routing_key.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1040,11 +1040,11 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << destination.to_s.bytesize.chr
-          buffer << destination.to_s
+          buffer << destination.to_s.b
           buffer << source.to_s.bytesize.chr
-          buffer << source.to_s
+          buffer << source.to_s.b
           buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          buffer << routing_key.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1102,7 +1102,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if passive
           bit_buffer = bit_buffer | (1 << 1) if durable
@@ -1168,11 +1168,11 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          buffer << exchange.to_s.b
           buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          buffer << routing_key.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1222,7 +1222,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1275,7 +1275,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if if_unused
           bit_buffer = bit_buffer | (1 << 1) if if_empty
@@ -1330,11 +1330,11 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          buffer << exchange.to_s.b
           buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          buffer << routing_key.to_s.b
           buffer << AMQ::Protocol::Table.encode(arguments)
           MethodFrame.new(buffer, channel)
         end
@@ -1390,7 +1390,7 @@ module AMQ
       def self.encode_content_type(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [0, 0x8000, buffer]
       end
 
@@ -1398,7 +1398,7 @@ module AMQ
       def self.encode_content_encoding(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [1, 0x4000, buffer]
       end
 
@@ -1427,7 +1427,7 @@ module AMQ
       def self.encode_correlation_id(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [5, 0x0400, buffer]
       end
 
@@ -1435,7 +1435,7 @@ module AMQ
       def self.encode_reply_to(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [6, 0x0200, buffer]
       end
 
@@ -1443,7 +1443,7 @@ module AMQ
       def self.encode_expiration(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [7, 0x0100, buffer]
       end
 
@@ -1451,7 +1451,7 @@ module AMQ
       def self.encode_message_id(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [8, 0x0080, buffer]
       end
 
@@ -1466,7 +1466,7 @@ module AMQ
       def self.encode_type(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [10, 0x0020, buffer]
       end
 
@@ -1474,7 +1474,7 @@ module AMQ
       def self.encode_user_id(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [11, 0x0010, buffer]
       end
 
@@ -1482,7 +1482,7 @@ module AMQ
       def self.encode_app_id(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [12, 0x0008, buffer]
       end
 
@@ -1490,7 +1490,7 @@ module AMQ
       def self.encode_cluster_id(value)
         buffer = +''
         buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        buffer << value.to_s.b
         [13, 0x0004, buffer]
       end
 
@@ -1666,9 +1666,9 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           buffer << consumer_tag.to_s.bytesize.chr
-          buffer << consumer_tag.to_s
+          buffer << consumer_tag.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if no_local
           bit_buffer = bit_buffer | (1 << 1) if no_ack
@@ -1741,7 +1741,7 @@ module AMQ
         def self.encode(channel, consumer_tag, nowait)
           buffer = @packed_indexes.dup
           buffer << consumer_tag.to_s.bytesize.chr
-          buffer << consumer_tag.to_s
+          buffer << consumer_tag.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1796,9 +1796,9 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          buffer << exchange.to_s.b
           buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          buffer << routing_key.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if mandatory
           bit_buffer = bit_buffer | (1 << 1) if immediate
@@ -1919,7 +1919,7 @@ module AMQ
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
           buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          buffer << queue.to_s.b
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if no_ack
           buffer << [bit_buffer].pack(PACK_CHAR)
