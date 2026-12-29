@@ -146,6 +146,31 @@ module AMQ
         expect(encoded).to start_with("D")
       end
 
+      {
+        "123.45"      => [2, 12345],
+        "1.5"         => [1, 15],
+        "0.05"        => [2, 5],
+        "0.00123"     => [5, 123],
+        "100"         => [0, 100],
+        "0"           => [0, 0],
+        "-1.5"        => [1, -15],
+        "2147483647"  => [0, 2147483647],
+        "-2147483648" => [0, -2147483648]
+      }.each do |s, (decimals, unscaled)|
+        it "encodes BigDecimal #{s} without losing digits" do
+          encoded = described_class.encode(BigDecimal(s))
+
+          expect(encoded).to eq("D".b + [decimals, unscaled].pack("Cl>"))
+          expect(TableValueDecoder.decode_big_decimal(encoded, 1).first).to eq(BigDecimal(s))
+        end
+      end
+
+      ["2147483648", "3.14159265358979", "1E-256", "NaN", "Infinity"].each do |s|
+        it "raises ArgumentError for BigDecimal #{s} that cannot be represented" do
+          expect { described_class.encode(BigDecimal(s)) }.to raise_error(ArgumentError)
+        end
+      end
+
       it "encodes BigDecimal with zero exponent" do
         bd = BigDecimal("100")
         encoded = described_class.encode(bd)

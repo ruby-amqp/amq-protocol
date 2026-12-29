@@ -17,6 +17,9 @@ module AMQ
 
       include TypeConstants
 
+      PACK_UCHAR_INT32_BE = 'Cl>'.freeze
+      DECIMAL_RANGE       = (-(2**31)..(2**31 - 1)).freeze
+
       #
       # API
       #
@@ -63,14 +66,7 @@ module AMQ
           # We don't want to require these libraries.
           if defined?(BigDecimal) && value.is_a?(BigDecimal)
             accumulator << TYPE_DECIMAL
-            if value.exponent < 0
-              decimals = -value.exponent
-              raw = (value * (decimals ** 10)).to_i
-              accumulator << [decimals + 1, raw].pack(PACK_UCHAR_UINT32) # somewhat like floating point
-            else
-              # per spec, the "decimals" octet is unsigned (!)
-              accumulator << [0, value.to_i].pack(PACK_UCHAR_UINT32)
-            end
+            accumulator << encode_big_decimal(value)
           else
             raise ArgumentError, "Unsupported value #{value.inspect} of type #{value.class.name}"
           end # if
@@ -79,6 +75,23 @@ module AMQ
         accumulator
       end # self.encode(value)
 
+
+      # Per spec, a decimal is an unsigned octet with the number of decimal places
+      # followed by a signed 32-bit integer.
+      def self.encode_big_decimal(value)
+        raise ArgumentError, "Cannot encode #{value} as an AMQP 0-9-1 decimal" unless value.finite?
+
+        _, digits, _, exponent = value.split
+        decimals = value.zero? ? 0 : [digits.bytesize - exponent, 0].max
+        unscaled = (value * (BigDecimal(TEN) ** decimals)).to_i
+
+        unless decimals <= 255 && DECIMAL_RANGE.cover?(unscaled)
+          raise ArgumentError, "#{value} does not fit into an AMQP 0-9-1 decimal (a signed 32-bit integer and up to 255 decimal places)"
+        end
+
+        [decimals, unscaled].pack(PACK_UCHAR_INT32_BE)
+      end
+      private_class_method :encode_big_decimal
 
 
 
