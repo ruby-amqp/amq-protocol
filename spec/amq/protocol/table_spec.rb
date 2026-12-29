@@ -211,7 +211,7 @@ module AMQ
         end
 
         it "decodes TYPE_32BIT_FLOAT from raw binary" do
-          binary = [7].pack("N") + "\x01kf" + [1.5].pack("f")
+          binary = [7].pack("N") + "\x01kf" + [1.5].pack("g")
           result = Table.decode(binary.force_encoding("BINARY"))
           expect(result["k"]).to be_within(0.001).of(1.5)
         end

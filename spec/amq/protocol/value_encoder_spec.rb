@@ -35,6 +35,10 @@ module AMQ
         expect(described_class.encode(AMQ::Protocol::Float32Bit.new(120000.0)).bytesize).to eq(5)
       end
 
+      it "encodes 32-bit floats in network byte order" do
+        expect(described_class.encode(AMQ::Protocol::Float32Bit.new(1.5))).to eq("f\x3F\xC0\x00\x00".b)
+      end
+
       it "calculates size of boolean field values" do
         expect(described_class.field_value_size(true)).to eq(2)
         expect(described_class.encode(true).bytesize).to eq(2)

@@ -20,7 +20,7 @@ module AMQ
       PACK_INT64_BE    = 'q>'.freeze
       PACK_INT16_BE    = 's>'.freeze
       PACK_UINT64_BE   = 'Q>'.freeze
-      PACK_FLOAT32     = 'f'.freeze  # single precision float (native endian, matches encoder)
+      PACK_FLOAT32     = 'g'.freeze  # big-endian single precision float
       PACK_FLOAT64     = 'G'.freeze  # big-endian double precision float
       PACK_UCHAR_UINT32 = 'CN'.freeze
 
