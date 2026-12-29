@@ -252,6 +252,25 @@ RSpec.describe AMQ::URI do
         end
       end
 
+      context "partially present" do
+        let(:uri) { "amqp://rabbitmq?channel_max=1000" }
+
+        it "falls back to defaults for the parameters that are absent" do
+          expect(subject[:channel_max]).to eq(1000)
+          expect(subject[:heartbeat]).to be_nil
+          expect(subject[:connection_timeout]).to be_nil
+          expect(subject[:auth_mechanism]).to eq([])
+        end
+      end
+
+      context "set to zero" do
+        let(:uri) { "amqp://rabbitmq?heartbeat=0" }
+
+        it "keeps the zero" do
+          expect(subject[:heartbeat]).to eq(0)
+        end
+      end
+
       context "containing a plus sign" do
         let(:uri) { "amqps://rabbitmq?cacertfile=/etc/ssl/ca+cert.pem" }
 
