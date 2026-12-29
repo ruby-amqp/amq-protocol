@@ -193,7 +193,7 @@ module AMQ
           expect(output).to eq(1677)
         end
 
-        it "decodes TYPE_INTEGER (32-bit unsigned) from raw binary" do
+        it "decodes TYPE_INTEGER (32-bit signed) from raw binary" do
           # "\x03key" = 1-byte key length + "key", then 'I' type + 4-byte uint32
           binary = [9].pack("N") + "\x03keyI" + [42].pack("N")
           expect(Table.decode(binary.force_encoding("BINARY"))).to eq("key" => 42)

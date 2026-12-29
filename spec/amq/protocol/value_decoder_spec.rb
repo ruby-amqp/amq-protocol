@@ -93,11 +93,16 @@ module AMQ
       end
 
       describe ".decode_integer" do
-        it "decodes 32-bit unsigned integers" do
+        it "decodes 32-bit signed integers" do
           data = "\x00\x00\x00\x0A"
           value, offset = described_class.decode_integer(data, 0)
           expect(value).to eq(10)
           expect(offset).to eq(4)
+        end
+
+        it "decodes negative 32-bit integers" do
+          expect(described_class.decode_integer("\xFF\xFF\xFF\xFF".b, 0)).to eq([-1, 4])
+          expect(described_class.decode_integer("\x80\x00\x00\x00".b, 0)).to eq([-2147483648, 4])
         end
       end
 
@@ -186,7 +191,7 @@ module AMQ
           "\x00" + [element_bytes.bytesize].pack("N") + element_bytes
         end
 
-        it "decodes TYPE_INTEGER (32-bit unsigned)" do
+        it "decodes TYPE_INTEGER (32-bit signed)" do
           data = array_binary("I" + [99].pack("N"))
           result, _ = described_class.decode_array(data, 1)
           expect(result).to eq([99])

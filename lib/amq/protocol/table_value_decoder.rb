@@ -17,6 +17,7 @@ module AMQ
 
       # Pack format strings use explicit endianness (available as of Ruby 1.9.3)
       PACK_UINT32_BE   = 'N'.freeze
+      PACK_INT32_BE    = 'l>'.freeze
       PACK_INT64_BE    = 'q>'.freeze
       PACK_INT16_BE    = 's>'.freeze
       PACK_UINT64_BE   = 'Q>'.freeze
@@ -105,7 +106,7 @@ module AMQ
 
 
       def self.decode_integer(data, offset)
-        v = data.byteslice(offset, 4).unpack1(PACK_UINT32_BE)
+        v = data.byteslice(offset, 4).unpack1(PACK_INT32_BE)
         offset += 4
 
         [v, offset]
