@@ -30,6 +30,17 @@ module AMQ
           end
         end
 
+        context 'when the body is a non-binary string that needs multiple frames' do
+          it 'does not modify it' do
+            body = ("\u00e9" * 10).freeze
+            body_frames = Method.encode_body(body, 1, 16)
+
+            expect(body_frames.map { |f| f.payload.bytesize }).to eq([8, 8, 4])
+            expect(body_frames.map(&:payload).join).to eq(body.b)
+            expect(body.encoding).to eq(Encoding::UTF_8)
+          end
+        end
+
         context 'when the body fits perfectly in a single frame' do
           it 'encodes a body into a single BodyFrame' do
             body_frames = Method.encode_body('*' * 131064, 1, 131072)

@@ -173,7 +173,8 @@ module AMQ
         limit        = frame_size - 8
         return [BodyFrame.new(body, channel)] if body.bytesize < limit
 
-        body.force_encoding("ASCII-8BIT") if body.encoding != Encoding::BINARY
+        # Slice bytes, not characters, without modifying the string that was passed in
+        body = body.b if body.encoding != Encoding::BINARY
 
         array = Array.new
         while body && !body.empty?
