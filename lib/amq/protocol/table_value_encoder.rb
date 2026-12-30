@@ -17,6 +17,9 @@ module AMQ
 
       include TypeConstants
 
+      PACK_UCHAR_INT32_BE = 'Cl>'.freeze
+      INT32_RANGE = (-2**31..2**31 - 1).freeze
+
       #
       # API
       #
@@ -25,15 +28,11 @@ module AMQ
         accumulator = String.new
 
         case value
-        when String then
-          accumulator << TYPE_STRING
-          accumulator << [value.bytesize].pack(PACK_UINT32)
-          accumulator << value.dup.force_encoding(accumulator.encoding)
-        when Symbol then
+        when String, Symbol then
           str = value.to_s
           accumulator << TYPE_STRING
           accumulator << [str.bytesize].pack(PACK_UINT32)
-          accumulator << str.force_encoding(accumulator.encoding)
+          accumulator << (str.ascii_only? ? str : str.b)
         when Integer then
           accumulator << TYPE_SIGNED_64BIT
           accumulator << [value].pack(PACK_INT64_BE)
@@ -63,14 +62,7 @@ module AMQ
           # We don't want to require these libraries.
           if defined?(BigDecimal) && value.is_a?(BigDecimal)
             accumulator << TYPE_DECIMAL
-            if value.exponent < 0
-              decimals = -value.exponent
-              raw = (value * (decimals ** 10)).to_i
-              accumulator << [decimals + 1, raw].pack(PACK_UCHAR_UINT32) # somewhat like floating point
-            else
-              # per spec, the "decimals" octet is unsigned (!)
-              accumulator << [0, value.to_i].pack(PACK_UCHAR_UINT32)
-            end
+            accumulator << encode_decimal(value)
           else
             raise ArgumentError, "Unsupported value #{value.inspect} of type #{value.class.name}"
           end # if
@@ -80,6 +72,17 @@ module AMQ
       end # self.encode(value)
 
 
+      # An AMQP 0-9-1 decimal is an unsigned octet with the number of decimal places,
+      # followed by a signed 32-bit integer
+      def self.encode_decimal(value)
+        if value.finite? && (scale = value.scale) <= 255
+          unscaled = (value * 10**scale).to_i
+          return [scale, unscaled].pack(PACK_UCHAR_INT32_BE) if INT32_RANGE.cover?(unscaled)
+        end
+
+        raise ArgumentError, "#{value} cannot be represented as an AMQP 0-9-1 decimal"
+      end
+      private_class_method :encode_decimal
 
 
       def self.field_value_size(value)
@@ -87,8 +90,8 @@ module AMQ
         acc = 1
 
         case value
-        when String then
-          acc += (value.bytesize + 4)
+        when String, Symbol then
+          acc += (value.to_s.bytesize + 4)
         when Integer then
           acc += 8
         when Float then
@@ -103,6 +106,10 @@ module AMQ
           acc += (4 + Table.hash_size(value))
         when Array then
           acc += (4 + self.array_size(value))
+        when AMQ::Protocol::Float32Bit then
+          acc += 4
+        else
+          acc += 5 if defined?(BigDecimal) && value.is_a?(BigDecimal)
         end
 
         acc

@@ -55,10 +55,10 @@ module AMQ
         end
         query_params.default = nil
 
-        opts[:heartbeat] = query_params["heartbeat"].to_i
-        opts[:connection_timeout] = query_params["connection_timeout"].to_i
-        opts[:channel_max] = query_params["channel_max"].to_i
-        opts[:auth_mechanism] = query_params["auth_mechanism"]
+        %w(heartbeat connection_timeout channel_max).each do |option|
+          opts[option.to_sym] = query_params[option].to_i if query_params.key?(option)
+        end
+        opts[:auth_mechanism] = query_params["auth_mechanism"] if query_params.key?("auth_mechanism")
 
         %w(cacertfile certfile keyfile).each do |tls_option|
           if query_params[tls_option] && uri.scheme == "amqp"

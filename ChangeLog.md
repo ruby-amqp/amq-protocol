@@ -6,6 +6,84 @@ Previously `true`, `false`, `nil` and other values shorter than 4 bytes were dro
 at the end of an array, and `nil` at the end of a table.
 
 
+### 32-bit Floats Use Network Byte Order
+
+`Float32Bit` values were encoded and decoded in native byte order.
+
+GitHub issue: [#97](https://github.com/ruby-amqp/amq-protocol/pull/97)
+
+
+### Decimals Are Encoded Without Losing Digits
+
+`BigDecimal("123.45")` was sent as `123`, and negative decimals as large positive integers.
+
+Decimals that cannot be represented in AMQP 0-9-1 (a signed 32-bit integer and up to
+255 decimal places) now raise an `ArgumentError` instead of being silently truncated.
+
+GitHub issue: [#94](https://github.com/ruby-amqp/amq-protocol/pull/94)
+
+
+### A URI Query Parameter No Longer Resets the Others to Zero
+
+`amqp://rabbitmq?channel_max=64` also set `heartbeat` and `connection_timeout` to `0`.
+Parameters missing from the URI are now left unset, so clients apply their own defaults.
+
+GitHub issue: [#93](https://github.com/ruby-amqp/amq-protocol/pull/93)
+
+
+### Arrays With Symbols, Decimals and 32-bit Floats Are Encoded Correctly
+
+The array length did not account for these values, and RabbitMQ closed the connection.
+
+GitHub issue: [#95](https://github.com/ruby-amqp/amq-protocol/pull/95)
+
+
+### Non-ASCII Strings Are Encoded Regardless of Their Position
+
+Non-ASCII table keys, queue names, routing keys and message properties could fail with an
+`Encoding::CompatibilityError`, depending on the bytes that preceded them.
+
+GitHub issue: [#96](https://github.com/ruby-amqp/amq-protocol/pull/96)
+
+
+### Symbol Table Values Are Encoded on Ruby 4.x
+
+Symbol values in tables (headers, optional arguments) failed with a `FrozenError` on Ruby `4.x`.
+
+
+### 32-bit Integers in Tables Are Decoded as Signed
+
+`I` is a signed 32-bit integer in AMQP 0-9-1 and RabbitMQ, and now in `amq-protocol`.
+Decimals are decoded as signed, too.
+
+GitHub issue: [#98](https://github.com/ruby-amqp/amq-protocol/pull/98)
+
+
+### 8-bit Integers in Tables Are Decoded as Signed
+
+`b` is a signed 8-bit integer in AMQP 0-9-1 and RabbitMQ ([errata](https://www.rabbitmq.com/amqp-0-9-1-errata#section_3)),
+now `amq-protocol` finally follows suit.
+
+
+### `AMQ::IntAllocator` Fixes
+
+An exhausted allocator whose range size is a multiple of 64 raised an `IndexError`
+instead of returning `-1`.
+
+GitHub issue: [#99](https://github.com/ruby-amqp/amq-protocol/pull/99)
+
+
+### Message Bodies Are No Longer Modified During Framing
+
+A frozen non-binary body larger than `frame_max` failed with a `FrozenError`, and other
+such bodies had their encoding changed to binary. A `frame_max` of `0` now means "no limit",
+as the spec says.
+
+Reported by @marco8154.
+
+GitHub issues: [#100](https://github.com/ruby-amqp/amq-protocol/pull/100), [#101](https://github.com/ruby-amqp/amq-protocol/pull/101)
+
+
 ## Changes between 2.9.0 and 2.10.0 (Nov 2, 2026)
 
 ### TLS Peer Verification Is No Longer Disabled by Default

@@ -20,7 +20,7 @@ module AMQ
     PACK_UCHAR_UINT32       = 'CN'.freeze
     PACK_CHAR_UINT16_UINT32 = 'cnN'.freeze
 
-    PACK_32BIT_FLOAT        = 'f'.freeze
+    PACK_32BIT_FLOAT        = 'g'.freeze
     PACK_64BIT_FLOAT        = 'G'.freeze
   end
 end

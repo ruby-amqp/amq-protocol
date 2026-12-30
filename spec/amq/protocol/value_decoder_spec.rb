@@ -71,7 +71,8 @@ module AMQ
               0x00 => "\x00",
               0x01 => "\x01",
               0x10 => "\x10",
-              255   => "\xFF" # not -1
+              0x7F => "\x7F",
+              -1   => "\xFF"
           }
         }
 
@@ -93,7 +94,11 @@ module AMQ
       end
 
       describe ".decode_integer" do
-        it "decodes 32-bit unsigned integers" do
+        it "decodes negative 32-bit integers" do
+          expect(described_class.decode_integer("\xFF\xFF\xFF\xFF".b, 0)).to eq([-1, 4])
+        end
+
+        it "decodes 32-bit integers" do
           data = "\x00\x00\x00\x0A"
           value, offset = described_class.decode_integer(data, 0)
           expect(value).to eq(10)
@@ -186,10 +191,15 @@ module AMQ
           "\x00" + [element_bytes.bytesize].pack("N") + element_bytes
         end
 
-        it "decodes TYPE_INTEGER (32-bit unsigned)" do
-          data = array_binary("I" + [99].pack("N"))
+        it "does not decode a nested array past the end of its parent" do
+          data = "\x00\x00\x00\x07A\x00\x00\x00\x09t\x01t\x00XXXXXX".b
+          expect(described_class.decode_array(data, 0)).to eq([[[true]], 11])
+        end
+
+        it "decodes TYPE_INTEGER (32-bit signed)" do
+          data = array_binary("I" + [-99].pack("l>"))
           result, _ = described_class.decode_array(data, 1)
-          expect(result).to eq([99])
+          expect(result).to eq([-99])
         end
 
         it "decodes TYPE_DECIMAL" do
@@ -213,7 +223,7 @@ module AMQ
         end
 
         it "decodes TYPE_32BIT_FLOAT" do
-          data = array_binary("f" + [1.5].pack("f"))
+          data = array_binary("f" + [1.5].pack("g"))
           result, _ = described_class.decode_array(data, 1)
           expect(result.first).to be_within(0.001).of(1.5)
         end
@@ -227,7 +237,7 @@ module AMQ
         it "decodes TYPE_BYTE" do
           data = array_binary("b\xFFb\x01")
           result, _ = described_class.decode_array(data, 1)
-          expect(result).to include(255)
+          expect(result).to eq([-1, 1])
         end
 
         it "decodes TYPE_SIGNED_16BIT" do
@@ -245,7 +255,7 @@ module AMQ
         it "raises ArgumentError for unsupported types" do
           data = array_binary("?\x00\x00\x00")
           expect { described_class.decode_array(data, 1) }
-            .to raise_error(ArgumentError, /unsupported type/)
+            .to raise_error(ArgumentError, /Not a valid type/)
         end
       end
     end

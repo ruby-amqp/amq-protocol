@@ -18,6 +18,10 @@ module AMQ
       TYPE_BOOLEAN      = 't'.freeze
       TYPE_BYTE_ARRAY   = 'x'.freeze
       TYPE_VOID         = 'V'.freeze
+      TYPE_UNSIGNED_8BIT  = 'B'.freeze
+      TYPE_UNSIGNED_16BIT = 'u'.freeze
+      TYPE_UNSIGNED_32BIT = 'i'.freeze
+      TYPE_SIGNED_64BIT_0_9_1 = 'L'.freeze
       TEN               = '10'.freeze
 
       BOOLEAN_TRUE  = "\x01".freeze

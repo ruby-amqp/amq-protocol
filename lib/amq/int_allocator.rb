@@ -43,19 +43,11 @@ module AMQ
     #
     # @return [Integer] Allocated integer if allocation succeeded. -1 otherwise.
     def allocate
+      n = @free_set.next_clear_bit
+      return -1 if n < 0 || n >= @number_of_bits
 
-      if n = @free_set.next_clear_bit
-
-        if n < @hi - 1
-          @free_set.set(n)
-          n + 1
-        else
-          -1
-        end
-
-      else
-        -1
-      end
+      @free_set.set(n)
+      n + @lo
     end # allocate
 
     # Releases previously allocated integer. If integer provided as argument was not previously allocated,
@@ -63,13 +55,13 @@ module AMQ
     #
     # @return [NilClass] nil
     def free(reservation)
-      @free_set.unset(reservation-1)
+      @free_set.unset(reservation - @lo)
     end # free(reservation)
     alias release free
 
     # @return [Boolean] true if provided argument was previously allocated, false otherwise
     def allocated?(reservation)
-      @free_set.get(reservation-1)
+      @free_set.get(reservation - @lo)
     end # allocated?(reservation)
 
     # Releases the whole allocation range

@@ -108,19 +108,12 @@ module AMQ
         # 4 bytes of frame payload length
         # 1 byte of payload trailer FRAME_END byte
         limit        = frame_size - 8
-        return [BodyFrame.new(body, channel)] if body.bytesize < limit
+        # a frame_max of 0 means "no limit"
+        return [BodyFrame.new(body, channel)] if frame_size.zero? || body.bytesize < limit
 
-        # Otherwise String#slice on 1.9 will operate with code points,
-        # and we need bytes. MK.
-        body.force_encoding("ASCII-8BIT") if RUBY_VERSION.to_f >= 1.9
-
-        array = Array.new
-        while body && !body.empty?
-          payload, body = body[0, limit], body[limit, body.length - limit]
-          array << BodyFrame.new(payload, channel)
+        (0...body.bytesize).step(limit).map do |offset|
+          BodyFrame.new(body.byteslice(offset, limit), channel)
         end
-
-        array
       end
 
       def self.instantiate(*args, &block)
@@ -194,33 +187,31 @@ module AMQ
       ]
 
       def self.decode_properties(data)
-        offset, data_length, properties = 0, data.bytesize, {}
+        offset, properties = 0, {}
 
         compressed_index = data[offset, 2].unpack(PACK_UINT16)[0]
         offset += 2
-        while data_length > offset
-          DECODE_PROPERTIES_KEYS.each do |key|
-            next unless compressed_index >= key
-            compressed_index -= key
-            name = DECODE_PROPERTIES[key] || raise(RuntimeError.new("No property found for index #{index.inspect}!"))
-            case DECODE_PROPERTIES_TYPE[key]
-            when :shortstr
-              size = data[offset, 1].unpack(PACK_CHAR)[0]
-              offset += 1
-              result = data[offset, size]
-            when :octet
-              size = 1
-              result = data[offset, size].unpack(PACK_CHAR).first
-            when :timestamp
-              size = 8
-              result = Time.at(data[offset, size].unpack(PACK_UINT64_BE).last)
-            when :table
-              size = 4 + data[offset, 4].unpack(PACK_UINT32)[0]
-              result = Table.decode(data[offset, size])
-            end
-            properties[name] = result
-            offset += size
+        DECODE_PROPERTIES_KEYS.each do |key|
+          next unless compressed_index >= key
+          compressed_index -= key
+          name = DECODE_PROPERTIES[key] || raise(RuntimeError.new("No property found for index #{index.inspect}!"))
+          case DECODE_PROPERTIES_TYPE[key]
+          when :shortstr
+            size = data[offset, 1].unpack(PACK_CHAR)[0]
+            offset += 1
+            result = data[offset, size]
+          when :octet
+            size = 1
+            result = data[offset, size].unpack(PACK_CHAR).first
+          when :timestamp
+            size = 8
+            result = Time.at(data[offset, size].unpack(PACK_UINT64_BE).last)
+          when :table
+            size = 4 + data[offset, 4].unpack(PACK_UINT32)[0]
+            result = Table.decode(data[offset, size])
           end
+          properties[name] = result
+          offset += size
         end
 
         properties

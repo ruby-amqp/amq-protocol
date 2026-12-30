@@ -63,6 +63,24 @@ RSpec.describe AMQ::IntAllocator do
         expect(subject.allocate).to eq(-1)
         expect(subject.allocate).to eq(-1)
       end
+
+      it "returns -1 when the range size is a multiple of 64" do
+        allocator = described_class.new(1, 129)
+        128.times { allocator.allocate }
+
+        expect(allocator.allocate).to eq(-1)
+      end
+    end
+
+    context "when the lower boundary is not 1" do
+      it "allocates and frees integers in the range" do
+        allocator = described_class.new(5, 8)
+        expect(Array.new(4) { allocator.allocate }).to eq([5, 6, 7, -1])
+
+        allocator.free(6)
+        expect(allocator.allocated?(6)).to eq(false)
+        expect(allocator.allocate).to eq(6)
+      end
     end
   end
 

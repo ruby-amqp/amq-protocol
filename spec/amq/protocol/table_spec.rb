@@ -60,6 +60,18 @@ module AMQ
             expect(Table.encode(data)).to eql(encoded.force_encoding(Encoding::ASCII_8BIT))
           end
         end
+
+        it "encodes non-ASCII keys after other binary data" do
+          key = "ü"
+          long_key = key * 64
+          input = { "a" => -1, key => 1, long_key => { key => 2 } }
+          expect(Table.decode(Table.encode(input))).to eq("a" => -1, key.b => 1, long_key.b => { key.b => 2 })
+        end
+
+        it "encodes arrays with symbols, 32-bit floats and decimals" do
+          input = { "a" => [:quorum, Float32Bit.new(1.5), BigDecimal("2.5"), 1], "b" => 2 }
+          expect(Table.decode(Table.encode(input))).to eq("a" => ["quorum", 1.5, BigDecimal("2.5"), 1], "b" => 2)
+        end
       end
 
       describe ".decode" do
@@ -185,7 +197,7 @@ module AMQ
 
         it 'is capable of decoding 8bit signed integers' do
           output = TableValueDecoder.decode_byte("\xC0",0).first
-          expect(output).to eq(192)
+          expect(output).to eq(-64)
         end
 
         it 'is capable of decoding 16bit signed integers' do
@@ -193,16 +205,15 @@ module AMQ
           expect(output).to eq(1677)
         end
 
-        it "decodes TYPE_INTEGER (32-bit unsigned) from raw binary" do
-          # "\x03key" = 1-byte key length + "key", then 'I' type + 4-byte uint32
-          binary = [9].pack("N") + "\x03keyI" + [42].pack("N")
-          expect(Table.decode(binary.force_encoding("BINARY"))).to eq("key" => 42)
+        it "decodes TYPE_INTEGER (32-bit signed) from raw binary" do
+          binary = [9].pack("N") + "\x03keyI" + [-42].pack("l>")
+          expect(Table.decode(binary.force_encoding("BINARY"))).to eq("key" => -42)
         end
 
         it "decodes TYPE_BYTE from raw binary" do
           # "\x01k" = 1-byte key length + "k", then 'b' type + 1-byte value
           binary = [4].pack("N") + "\x01kb\xFF"
-          expect(Table.decode(binary.force_encoding("BINARY"))).to eq("k" => 255)
+          expect(Table.decode(binary.force_encoding("BINARY"))).to eq("k" => -1)
         end
 
         it "decodes TYPE_SIGNED_16BIT from raw binary" do
@@ -211,7 +222,7 @@ module AMQ
         end
 
         it "decodes TYPE_32BIT_FLOAT from raw binary" do
-          binary = [7].pack("N") + "\x01kf" + [1.5].pack("f")
+          binary = [7].pack("N") + "\x01kf" + [1.5].pack("g")
           result = Table.decode(binary.force_encoding("BINARY"))
           expect(result["k"]).to be_within(0.001).of(1.5)
         end
@@ -220,6 +231,11 @@ module AMQ
           # "\x03key" key + unknown type '?'
           binary = [5].pack("N") + "\x03key?"
           expect { Table.decode(binary.force_encoding("BINARY")) }.to raise_error(ArgumentError, /Not a valid type/)
+        end
+
+        it "decodes unsigned and 64-bit integer field types" do
+          binary = "\x01aB\xFF".b + "\x01bu\xFF\xFF".b + "\x01ci\xFF\xFF\xFF\xFF".b + "\x01dL" + [-1].pack("q>")
+          expect(Table.decode([binary.bytesize].pack("N") + binary)).to eq("a" => 255, "b" => 65535, "c" => 4294967295, "d" => -1)
         end
 
         it "is capable of decoding tables" do
