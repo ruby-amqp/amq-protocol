@@ -6,4 +6,8 @@ RSpec.describe AMQ::Protocol::Method, ".encode_body" do
   it "encodes 0-byte long (blank) payload as exactly 0 body frame" do
     expect(described_class.encode_body('', 1, 65536).size).to eq(0)
   end
+
+  it "encodes a payload as exactly 1 body frame when frame_max is 0" do
+    expect(described_class.encode_body('hello', 1, 0).map(&:payload)).to eq(['hello'])
+  end
 end

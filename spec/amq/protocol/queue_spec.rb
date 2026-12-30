@@ -18,6 +18,12 @@ module AMQ
             expect(method_frame.payload).to eq("\x002\x00\n\x00\x00\vhello.world\x0E\x00\x00\x00\x00")
             expect(method_frame.channel).to eq(1)
           end
+
+          it 'encodes non-ASCII queue names longer than 127 bytes' do
+            queue = ("ü" * 64).force_encoding(Encoding::UTF_8)
+            method_frame = Declare.encode(1, queue, false, false, false, false, false, nil)
+            expect(method_frame.payload).to eq("\x002\x00\n\x00\x00\x80" + queue.b + "\x00\x00\x00\x00\x00")
+          end
         end
       end
 

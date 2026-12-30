@@ -140,16 +140,35 @@ module AMQ
         expect(encoded).to include("test_symbol")
       end
 
-      it "encodes BigDecimal values" do
-        bd = BigDecimal("123.45")
-        encoded = described_class.encode(bd)
-        expect(encoded).to start_with("D")
+      {
+        "123.45"      => [2, 12345],
+        "0.05"        => [2, 5],
+        "-1.5"        => [1, -15],
+        "100"         => [0, 100],
+        "0"           => [0, 0],
+        "-2147483648" => [0, -2147483648]
+      }.each do |s, (scale, unscaled)|
+        it "encodes BigDecimal #{s} without losing digits" do
+          encoded = described_class.encode(BigDecimal(s))
+          expect(encoded).to eq("D" + [scale, unscaled].pack("Cl>"))
+          expect(TableValueDecoder.decode_big_decimal(encoded, 1).first).to eq(BigDecimal(s))
+        end
       end
 
-      it "encodes BigDecimal with zero exponent" do
-        bd = BigDecimal("100")
-        encoded = described_class.encode(bd)
-        expect(encoded).to start_with("D")
+      %w(2147483648 3.14159265358979 1E-256 NaN Infinity).each do |s|
+        it "raises ArgumentError for BigDecimal #{s} that cannot be represented" do
+          expect { described_class.encode(BigDecimal(s)) }.to raise_error(ArgumentError)
+        end
+      end
+
+      it "encodes 32-bit floats in network byte order" do
+        expect(described_class.encode(Float32Bit.new(1.5))).to eq("f\x3F\xC0\x00\x00".b)
+      end
+
+      it "calculates size of symbol, 32-bit float and decimal field values" do
+        [:quorum, :"ü", Float32Bit.new(1.5), BigDecimal("2.5")].each do |value|
+          expect(described_class.field_value_size(value)).to eq(described_class.encode(value).bytesize)
+        end
       end
 
       it "raises ArgumentError for unsupported types" do

@@ -171,17 +171,12 @@ module AMQ
         # 4 bytes of frame payload length
         # 1 byte of payload trailer FRAME_END byte
         limit        = frame_size - 8
-        return [BodyFrame.new(body, channel)] if body.bytesize < limit
+        # a frame_max of 0 means "no limit"
+        return [BodyFrame.new(body, channel)] if frame_size.zero? || body.bytesize < limit
 
-        body.force_encoding("ASCII-8BIT") if body.encoding != Encoding::BINARY
-
-        array = Array.new
-        while body && !body.empty?
-          payload, body = body[0, limit], body[limit, body.length - limit]
-          array << BodyFrame.new(payload, channel)
+        (0...body.bytesize).step(limit).map do |offset|
+          BodyFrame.new(body.byteslice(offset, limit), channel)
         end
-
-        array
       end
 
       def self.instantiate(*args, &block)
@@ -255,12 +250,15 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << AMQ::Protocol::Table.encode(client_properties)
-          buffer << mechanism.to_s.bytesize.chr
-          buffer << mechanism.to_s
-          buffer << [response.to_s.bytesize].pack(PACK_UINT32)
-          buffer << response.to_s
-          buffer << locale.to_s.bytesize.chr
-          buffer << locale.to_s
+          str = mechanism.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = response.to_s
+          buffer << [str.bytesize].pack(PACK_UINT32)
+          buffer << (str.ascii_only? ? str : str.b)
+          str = locale.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           MethodFrame.new(buffer, channel)
         end
 
@@ -310,8 +308,9 @@ module AMQ
         def self.encode(response)
           channel = 0
           buffer = @packed_indexes.dup
-          buffer << [response.to_s.bytesize].pack(PACK_UINT32)
-          buffer << response.to_s
+          str = response.to_s
+          buffer << [str.bytesize].pack(PACK_UINT32)
+          buffer << (str.ascii_only? ? str : str.b)
           MethodFrame.new(buffer, channel)
         end
 
@@ -391,10 +390,12 @@ module AMQ
           insist = false
           channel = 0
           buffer = @packed_indexes.dup
-          buffer << virtual_host.to_s.bytesize.chr
-          buffer << virtual_host.to_s
-          buffer << capabilities.to_s.bytesize.chr
-          buffer << capabilities.to_s
+          str = virtual_host.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = capabilities.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if insist
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -471,8 +472,9 @@ module AMQ
           channel = 0
           buffer = @packed_indexes.dup
           buffer << [reply_code].pack(PACK_UINT16)
-          buffer << reply_text.to_s.bytesize.chr
-          buffer << reply_text.to_s
+          str = reply_text.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           buffer << [class_id].pack(PACK_UINT16)
           buffer << [method_id].pack(PACK_UINT16)
           MethodFrame.new(buffer, channel)
@@ -539,8 +541,9 @@ module AMQ
         def self.encode(reason)
           channel = 0
           buffer = @packed_indexes.dup
-          buffer << reason.to_s.bytesize.chr
-          buffer << reason.to_s
+          str = reason.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           MethodFrame.new(buffer, channel)
         end
 
@@ -610,10 +613,12 @@ module AMQ
         def self.encode(new_secret, reason)
           channel = 0
           buffer = @packed_indexes.dup
-          buffer << [new_secret.to_s.bytesize].pack(PACK_UINT32)
-          buffer << new_secret.to_s
-          buffer << reason.to_s.bytesize.chr
-          buffer << reason.to_s
+          str = new_secret.to_s
+          buffer << [str.bytesize].pack(PACK_UINT32)
+          buffer << (str.ascii_only? ? str : str.b)
+          str = reason.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           MethodFrame.new(buffer, channel)
         end
 
@@ -671,8 +676,9 @@ module AMQ
         # [u'out_of_band = EMPTY_STRING']
         def self.encode(channel, out_of_band)
           buffer = @packed_indexes.dup
-          buffer << out_of_band.to_s.bytesize.chr
-          buffer << out_of_band.to_s
+          str = out_of_band.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           MethodFrame.new(buffer, channel)
         end
 
@@ -817,8 +823,9 @@ module AMQ
         def self.encode(channel, reply_code, reply_text, class_id, method_id)
           buffer = @packed_indexes.dup
           buffer << [reply_code].pack(PACK_UINT16)
-          buffer << reply_text.to_s.bytesize.chr
-          buffer << reply_text.to_s
+          str = reply_text.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           buffer << [class_id].pack(PACK_UINT16)
           buffer << [method_id].pack(PACK_UINT16)
           MethodFrame.new(buffer, channel)
@@ -879,10 +886,12 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
-          buffer << type.to_s.bytesize.chr
-          buffer << type.to_s
+          str = exchange.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = type.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if passive
           bit_buffer = bit_buffer | (1 << 1) if durable
@@ -935,8 +944,9 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
+          str = exchange.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if if_unused
           bit_buffer = bit_buffer | (1 << 1) if nowait
@@ -985,12 +995,15 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << destination.to_s.bytesize.chr
-          buffer << destination.to_s
-          buffer << source.to_s.bytesize.chr
-          buffer << source.to_s
-          buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          str = destination.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = source.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = routing_key.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1039,12 +1052,15 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << destination.to_s.bytesize.chr
-          buffer << destination.to_s
-          buffer << source.to_s.bytesize.chr
-          buffer << source.to_s
-          buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          str = destination.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = source.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = routing_key.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1101,8 +1117,9 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if passive
           bit_buffer = bit_buffer | (1 << 1) if durable
@@ -1167,12 +1184,15 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
-          buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
-          buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = exchange.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = routing_key.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1221,8 +1241,9 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1274,8 +1295,9 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if if_unused
           bit_buffer = bit_buffer | (1 << 1) if if_empty
@@ -1329,12 +1351,15 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
-          buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
-          buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = exchange.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = routing_key.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           buffer << AMQ::Protocol::Table.encode(arguments)
           MethodFrame.new(buffer, channel)
         end
@@ -1389,16 +1414,18 @@ module AMQ
       # 1 << 15
       def self.encode_content_type(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [0, 0x8000, buffer]
       end
 
       # 1 << 14
       def self.encode_content_encoding(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [1, 0x4000, buffer]
       end
 
@@ -1426,32 +1453,36 @@ module AMQ
       # 1 << 10
       def self.encode_correlation_id(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [5, 0x0400, buffer]
       end
 
       # 1 << 9
       def self.encode_reply_to(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [6, 0x0200, buffer]
       end
 
       # 1 << 8
       def self.encode_expiration(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [7, 0x0100, buffer]
       end
 
       # 1 << 7
       def self.encode_message_id(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [8, 0x0080, buffer]
       end
 
@@ -1465,32 +1496,36 @@ module AMQ
       # 1 << 5
       def self.encode_type(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [10, 0x0020, buffer]
       end
 
       # 1 << 4
       def self.encode_user_id(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [11, 0x0010, buffer]
       end
 
       # 1 << 3
       def self.encode_app_id(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [12, 0x0008, buffer]
       end
 
       # 1 << 2
       def self.encode_cluster_id(value)
         buffer = +''
-        buffer << value.to_s.bytesize.chr
-        buffer << value.to_s
+        str = value.to_s
+        buffer << str.bytesize.chr
+        buffer << (str.ascii_only? ? str : str.b)
         [13, 0x0004, buffer]
       end
 
@@ -1569,33 +1604,31 @@ module AMQ
 
       # Optimized decode_properties using getbyte and unpack1
       def self.decode_properties(data)
-        offset, data_length, properties = 0, data.bytesize, {}
+        offset, properties = 0, {}
 
         compressed_index = data.byteslice(offset, 2).unpack1(PACK_UINT16)
         offset += 2
-        while data_length > offset
-          DECODE_PROPERTIES_KEYS.each do |key|
-            next unless compressed_index >= key
-            compressed_index -= key
-            name = DECODE_PROPERTIES[key] || raise(RuntimeError.new("No property found for index #{key.inspect}!"))
-            case DECODE_PROPERTIES_TYPE[key]
-            when :shortstr
-              size = data.getbyte(offset)
-              offset += 1
-              result = data.byteslice(offset, size)
-            when :octet
-              size = 1
-              result = data.getbyte(offset)
-            when :timestamp
-              size = 8
-              result = Time.at(data.byteslice(offset, 8).unpack1(PACK_UINT64_BE))
-            when :table
-              size = 4 + data.byteslice(offset, 4).unpack1(PACK_UINT32)
-              result = Table.decode(data.byteslice(offset, size))
-            end
-            properties[name] = result
-            offset += size
+        DECODE_PROPERTIES_KEYS.each do |key|
+          next unless compressed_index >= key
+          compressed_index -= key
+          name = DECODE_PROPERTIES[key] || raise(RuntimeError.new("No property found for index #{key.inspect}!"))
+          case DECODE_PROPERTIES_TYPE[key]
+          when :shortstr
+            size = data.getbyte(offset)
+            offset += 1
+            result = data.byteslice(offset, size)
+          when :octet
+            size = 1
+            result = data.getbyte(offset)
+          when :timestamp
+            size = 8
+            result = Time.at(data.byteslice(offset, 8).unpack1(PACK_UINT64_BE))
+          when :table
+            size = 4 + data.byteslice(offset, 4).unpack1(PACK_UINT32)
+            result = Table.decode(data.byteslice(offset, size))
           end
+          properties[name] = result
+          offset += size
         end
 
         properties
@@ -1665,10 +1698,12 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
-          buffer << consumer_tag.to_s.bytesize.chr
-          buffer << consumer_tag.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = consumer_tag.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if no_local
           bit_buffer = bit_buffer | (1 << 1) if no_ack
@@ -1740,8 +1775,9 @@ module AMQ
         # [u'consumer_tag = nil', u'nowait = false']
         def self.encode(channel, consumer_tag, nowait)
           buffer = @packed_indexes.dup
-          buffer << consumer_tag.to_s.bytesize.chr
-          buffer << consumer_tag.to_s
+          str = consumer_tag.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if nowait
           buffer << [bit_buffer].pack(PACK_CHAR)
@@ -1795,10 +1831,12 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << exchange.to_s.bytesize.chr
-          buffer << exchange.to_s
-          buffer << routing_key.to_s.bytesize.chr
-          buffer << routing_key.to_s
+          str = exchange.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
+          str = routing_key.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if mandatory
           bit_buffer = bit_buffer | (1 << 1) if immediate
@@ -1918,8 +1956,9 @@ module AMQ
           ticket = 0
           buffer = @packed_indexes.dup
           buffer << [ticket].pack(PACK_UINT16)
-          buffer << queue.to_s.bytesize.chr
-          buffer << queue.to_s
+          str = queue.to_s
+          buffer << str.bytesize.chr
+          buffer << (str.ascii_only? ? str : str.b)
           bit_buffer = 0
           bit_buffer = bit_buffer | (1 << 0) if no_ack
           buffer << [bit_buffer].pack(PACK_CHAR)

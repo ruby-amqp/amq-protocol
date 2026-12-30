@@ -6,11 +6,13 @@ def genSingleEncode(spec, cValue, unresolved_domain):
     buffer = []
     type = spec.resolveDomain(unresolved_domain)
     if type == 'shortstr':
-        buffer.append("buffer << %s.to_s.bytesize.chr" % (cValue,))
-        buffer.append("buffer << %s.to_s" % (cValue,))
+        buffer.append("str = %s.to_s" % (cValue,))
+        buffer.append("buffer << str.bytesize.chr")
+        buffer.append("buffer << (str.ascii_only? ? str : str.b)")
     elif type == 'longstr':
-        buffer.append("buffer << [%s.to_s.bytesize].pack(PACK_UINT32)" % (cValue,))
-        buffer.append("buffer << %s.to_s" % (cValue,))
+        buffer.append("str = %s.to_s" % (cValue,))
+        buffer.append("buffer << [str.bytesize].pack(PACK_UINT32)")
+        buffer.append("buffer << (str.ascii_only? ? str : str.b)")
     elif type == 'octet':
         buffer.append("buffer << [%s].pack(PACK_CHAR)" % (cValue,))
     elif type == 'short':
